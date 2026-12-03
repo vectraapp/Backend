@@ -58,10 +58,8 @@ async function chat(req, res, next) {
     let assistantMessage;
 
     if (!process.env.ANTHROPIC_API_KEY) {
-      console.log('[AI Chat] No ANTHROPIC_API_KEY set, returning simulated response');
-      const context = lecture ? ` about "${lecture.topic}"` : '';
-      assistantMessage = `This is a simulated AI response${context}. Set ANTHROPIC_API_KEY to enable real AI.\n\nYour question: "${message}"`;
-    } else {
+      throw new ApiError(503, 'AI is not configured on the server yet.');
+    }
       const Anthropic = require('@anthropic-ai/sdk');
       const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -90,7 +88,6 @@ INSTRUCTIONS:
       });
 
       assistantMessage = response.content[0].text;
-    }
 
     // Persist assistant response to DB only for lecture chats
     if (lectureId) {
@@ -139,9 +136,8 @@ async function generateRecap(req, res, next) {
     let recapText;
 
     if (!process.env.ANTHROPIC_API_KEY) {
-      console.log('[AI Recap] No ANTHROPIC_API_KEY set, returning simulated recap');
-      recapText = `Quick Recap: ${lecture.topic}\n\nThis is a simulated recap. Set ANTHROPIC_API_KEY to enable real AI recap generation.\n\nKey points from the lecture would be summarized here in a concise, easy-to-review format.`;
-    } else {
+      throw new ApiError(503, 'AI is not configured on the server yet.');
+    }
       const Anthropic = require('@anthropic-ai/sdk');
       const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -171,7 +167,6 @@ FORMAT:
       });
 
       recapText = response.content[0].text;
-    }
 
     // Upsert recap (one per user per lecture)
     const { data, error } = await supabaseAdmin

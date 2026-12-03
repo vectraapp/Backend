@@ -28,6 +28,7 @@
   "author": "Vectra Team",
   "license": "MIT",
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.6.0",
     "@supabase/supabase-js": "^2.39.0",
     "axios": "^1.6.0",
     "cloudinary": "^1.41.0",
@@ -52,5 +53,9 @@
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "allowScripts": {
+    "sharp@0.34.5": true,
+    "supabase@1.226.4": true
   }
 }

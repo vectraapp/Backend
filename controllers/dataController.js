@@ -3,6 +3,7 @@
  * Handles universities, faculties, departments, courses
  */
 
+const { LAUNCH } = require('../config/launch');
 const { supabaseAdmin } = require('../config/supabase');
 const { ApiError } = require('../middleware/errorHandler');
 
@@ -14,6 +15,7 @@ async function getUniversities(req, res, next) {
     const { data, error } = await supabaseAdmin
       .from('universities')
       .select('*, level_format')
+      .eq('id', LAUNCH.universityId)
       .eq('status', 'active')
       .eq('is_published', true)
       .order('name');
@@ -72,6 +74,7 @@ async function getFaculties(req, res, next) {
       .from('faculties')
       .select('*')
       .eq('university_id', universityId)
+      .eq('id', LAUNCH.facultyId)
       .eq('status', 'active')
       .eq('is_published', true)
       .order('name');
@@ -130,8 +133,8 @@ async function getDepartments(req, res, next) {
       .from('departments')
       .select('*')
       .eq('faculty_id', facultyId)
+      .in('id', LAUNCH.departmentIds) // the launch list decides what is shown
       .eq('status', 'active')
-      .eq('is_published', true)
       .order('name');
 
     if (error) {
@@ -184,6 +187,10 @@ async function getCourses(req, res, next) {
   try {
     const { departmentId } = req.params;
     const { level, semester } = req.query;
+
+    if (!LAUNCH.departmentIds.includes(departmentId)) {
+      return res.json({ success: true, data: [] });
+    }
 
     let query = supabaseAdmin
       .from('courses')
@@ -389,6 +396,7 @@ async function searchCourses(req, res, next) {
     if (departmentId) {
       query = query.eq('department_id', departmentId);
     }
+    query = query.in('department_id', LAUNCH.departmentIds);
 
     if (level) {
       query = query.eq('level', level);
@@ -451,9 +459,11 @@ async function getLevels(req, res, next) {
       throw new ApiError(400, error.message);
     }
 
-    const levels = uni?.level_format === 'part'
-      ? ['Part 1', 'Part 2', 'Part 3', 'Part 4', 'Part 5']
-      : ['100L', '200L', '300L', '400L', '500L'];
+    const levels = universityId === LAUNCH.universityId
+      ? LAUNCH.levels
+      : uni?.level_format === 'part'
+        ? ['Part 1', 'Part 2', 'Part 3', 'Part 4', 'Part 5']
+        : ['100L', '200L', '300L', '400L', '500L'];
 
     res.json({
       success: true,
@@ -485,7 +495,8 @@ async function getUniversityCourses(req, res, next) {
     const { data: departments } = await supabaseAdmin
       .from('departments')
       .select('id')
-      .in('faculty_id', faculties.map((f) => f.id));
+      .in('faculty_id', faculties.map((f) => f.id))
+      .in('id', LAUNCH.departmentIds);
 
     if (!departments || departments.length === 0) {
       return res.json({ success: true, data: [] });
@@ -495,15 +506,15 @@ async function getUniversityCourses(req, res, next) {
 
     const { data, error } = await supabaseAdmin
       .from('courses')
-      .select('id, code, course_code, title, level, semester, credit_units, department_id')
+      .select('id, code, course_code, title, level, semester, credit_units, department_id, departments(name)')
       .in('department_id', deptIds)
       .eq('status', 'active')
       .order('code');
 
     if (error) throw new ApiError(400, error.message);
 
-    // Attach question counts
-    let result = data || [];
+    // Attach department name and question counts
+    let result = (data || []).map(({ departments, ...c }) => ({ ...c, department: departments?.name || null }));
     if (result.length > 0) {
       const codes = result.map((c) => c.code).filter(Boolean);
       const { data: uploadRows } = await supabaseAdmin

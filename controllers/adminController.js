@@ -268,8 +268,9 @@ async function getContentAnalytics(req, res, next) {
   try {
     // Get question stats
     const { data: questionStats, error: qError } = await supabaseAdmin
-      .from('past_questions')
+      .from('user_uploads')
       .select('status, department_id')
+      .eq('upload_type', 'past_question')
       .then(result => {
         const stats = { total: 0, approved: 0, pending: 0, rejected: 0 };
         const byDepartment = {};
@@ -339,10 +340,13 @@ async function getAnalytics(req, res, next) {
     }
 
     // Total approved questions
+    // Approved, published past questions (the app's real source)
     const { count: total_questions, error: questionsError } = await supabaseAdmin
-      .from('past_questions')
+      .from('user_uploads')
       .select('*', { count: 'exact', head: true })
-      .eq('status', 'approved');
+      .eq('upload_type', 'past_question')
+      .eq('status', 'approved')
+      .eq('visibility', 'published');
 
     if (questionsError) {
       throw new ApiError(400, questionsError.message);
@@ -357,15 +361,15 @@ async function getAnalytics(req, res, next) {
       throw new ApiError(400, lecturesError.message);
     }
 
-    // Total uploads (optional — skip if table doesn't exist)
-    let total_uploads = 0;
+    // Every upload, whatever its status
     const { count: uploadsCount, error: uploadsError } = await supabaseAdmin
-      .from('uploads')
+      .from('user_uploads')
       .select('*', { count: 'exact', head: true });
 
-    if (!uploadsError) {
-      total_uploads = uploadsCount || 0;
+    if (uploadsError) {
+      throw new ApiError(400, uploadsError.message);
     }
+    const total_uploads = uploadsCount || 0;
 
     // Signups in last 7 days
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();

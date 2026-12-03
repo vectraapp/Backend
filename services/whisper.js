@@ -13,10 +13,8 @@ const axios = require('axios');
  */
 async function transcribeAudio(audioUrl) {
   try {
-    // If OPENAI_API_KEY is not set, return placeholder
     if (!process.env.OPENAI_API_KEY) {
-      console.log('[Whisper] No API key set, returning placeholder transcript');
-      return 'This is a placeholder transcript. Set OPENAI_API_KEY to enable real transcription with OpenAI Whisper.';
+      throw new Error('Transcription is not configured on the server (OPENAI_API_KEY is missing).');
     }
 
     const OpenAI = require('openai');

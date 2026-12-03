@@ -499,11 +499,14 @@ async function getRepeatedQuestions(req, res, next) {
       throw new ApiError(400, 'courseCode is required');
     }
 
+    // Approved, published papers from user uploads (the app's real past-question source)
     const { data, error } = await supabaseAdmin
-      .from('past_questions')
-      .select('academic_session, question_type')
+      .from('user_uploads')
+      .select('academic_session, exam_type')
       .eq('course_code', courseCode)
-      .eq('status', 'approved');
+      .eq('upload_type', 'past_question')
+      .eq('status', 'approved')
+      .eq('visibility', 'published');
 
     if (error) {
       throw new ApiError(400, error.message);
@@ -526,7 +529,7 @@ async function getRepeatedQuestions(req, res, next) {
     // Group by type
     const typeMap = {};
     questions.forEach(q => {
-      const type = q.question_type || 'Unknown';
+      const type = q.exam_type || 'Unknown';
       typeMap[type] = (typeMap[type] || 0) + 1;
     });
 

@@ -135,6 +135,55 @@ async function uploadAudio(req, res, next) {
 }
 
 /**
+ * Save a PDF made from the lecture's photos, stored on Cloudinary
+ */
+async function uploadPdf(req, res, next) {
+  try {
+    const userId = req.user.id;
+    const { lectureId } = req.body;
+
+    if (!lectureId) {
+      throw new ApiError(400, 'lectureId is required');
+    }
+    if (!req.file) {
+      throw new ApiError(400, 'No PDF provided');
+    }
+
+    const { data: lecture, error: fetchError } = await supabaseAdmin
+      .from('lectures')
+      .select('id, user_id')
+      .eq('id', lectureId)
+      .eq('user_id', userId)
+      .single();
+
+    if (fetchError || !lecture) {
+      throw new ApiError(404, 'Lecture not found');
+    }
+
+    const result = await cloudinary.uploader.upload(req.file.path, {
+      resource_type: 'raw',
+      folder: `vectra/lectures/${userId}/pdf`,
+      public_id: `lecture_${lectureId}`,
+      overwrite: true,
+    });
+
+    const { error: updateError } = await supabaseAdmin
+      .from('lectures')
+      .update({ pdf_url: result.secure_url, updated_at: new Date().toISOString() })
+      .eq('id', lectureId);
+
+    if (updateError) throw new ApiError(400, updateError.message);
+
+    if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+
+    res.json({ success: true, data: { pdf_url: result.secure_url } });
+  } catch (error) {
+    if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+    next(error);
+  }
+}
+
+/**
  * Upload photos for a lecture
  */
 async function uploadPhotos(req, res, next) {
@@ -608,6 +657,7 @@ module.exports = {
   createLecture,
   uploadAudio,
   uploadPhotos,
+  uploadPdf,
   processLecture,
   getLecture,
   getUserLectures,

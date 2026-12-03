@@ -559,11 +559,18 @@ async function previewShareCode(req, res, next) {
     if (shareCode.code_type === 'lecture' && shareCode.resource_id) {
       const { data: lecture } = await supabaseAdmin
         .from('lectures')
-        .select('topic, course_code, course_name, lecturer, date, duration, status')
+        .select('topic, course_code, course_name, lecturer, date, duration, status, audio_url, pdf_url, transcript')
         .eq('id', shareCode.resource_id)
         .single();
 
       if (lecture) {
+        // Photos are listed in order, so the recipient gets them in the same order
+        const { data: images } = await supabaseAdmin
+          .from('lecture_images')
+          .select('image_url, order_index')
+          .eq('lecture_id', shareCode.resource_id)
+          .order('order_index', { ascending: true });
+
         preview.resource = {
           topic: lecture.topic,
           courseCode: lecture.course_code,
@@ -572,6 +579,11 @@ async function previewShareCode(req, res, next) {
           date: lecture.date,
           duration: lecture.duration,
           status: lecture.status,
+          // Files the recipient's phone downloads and keeps
+          audioUrl: lecture.audio_url || null,
+          pdfUrl: lecture.pdf_url || null,
+          transcript: lecture.transcript || null,
+          photoUrls: (images || []).map((img) => img.image_url).filter(Boolean),
         };
       }
     } else if (shareCode.code_type === 'pdf' && shareCode.resource_id) {

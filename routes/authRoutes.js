@@ -5,6 +5,7 @@
 const express = require('express');
 const router = express.Router();
 const authController = require('../controllers/authController');
+const loginCodeController = require('../controllers/loginCodeController');
 const { authenticate } = require('../middleware/auth');
 
 // Public routes
@@ -15,6 +16,8 @@ router.post('/google', authController.exchangeGoogleToken);       // Mobile: exc
 router.post('/google/web', authController.signInWithGoogle);      // Web: get OAuth redirect URL
 router.post('/verify/resend', authController.resendVerification); // Resend OTP code
 router.post('/password/reset', authController.requestPasswordReset);
+router.post('/code/request', loginCodeController.requestCode);     // One-time code: send code by email
+router.post('/code/verify', loginCodeController.verifyCode);       // One-time code: sign in with the code
 
 // Protected routes
 router.post('/signout', authenticate, authController.signOut);

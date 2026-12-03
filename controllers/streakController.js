@@ -33,6 +33,49 @@ const MILESTONES = [
   { streak: 100, bonus: 500, badge: 'century_scholar' },
 ];
 
+// Level thresholds by total XP. Levels are shown in the app.
+const LEVELS = [
+  { level: 1, name: 'Beginner', xp: 0 },
+  { level: 2, name: 'Student',  xp: 200 },
+  { level: 3, name: 'Scholar',  xp: 500 },
+  { level: 4, name: 'Achiever', xp: 900 },
+  { level: 5, name: 'Expert',   xp: 1400 },
+  { level: 6, name: 'Master',   xp: 2000 },
+  { level: 7, name: 'Legend',   xp: 3000 },
+];
+
+const BADGE_ICONS = {
+  first_step: 'award',
+  warm_up: 'zap',
+  week_warrior: 'calendar',
+  fortnight_scholar: 'book-open',
+  monthly_machine: 'star',
+  semester_legend: 'award',
+  century_scholar: 'trending-up',
+};
+
+const BADGE_NAMES = {
+  first_step: 'First Step',
+  warm_up: 'Warm Up',
+  week_warrior: 'Week Warrior',
+  fortnight_scholar: 'Fortnight Scholar',
+  monthly_machine: 'Monthly Machine',
+  semester_legend: 'Semester Legend',
+  century_scholar: 'Century Scholar',
+};
+
+function levelFor(xp) {
+  const index = LEVELS.reduce((found, l, i) => (xp >= l.xp ? i : found), 0);
+  const current = LEVELS[index];
+  const next = LEVELS[index + 1] || null;
+  return {
+    level: current.level,
+    level_name: current.name,
+    next_level_name: next ? next.name : null,
+    xp_to_next_level: next ? next.xp - xp : 0,
+  };
+}
+
 // ─── Date helpers (WAT = UTC+1) ───────────────────────────────────────────────
 
 /** Returns today's date string (YYYY-MM-DD) in WAT. */
@@ -139,11 +182,27 @@ async function getMyStreak(req, res, next) {
       const d = new Date(Date.now() + 60 * 60 * 1000 - i * 86400000)
         .toISOString()
         .split('T')[0];
-      heatmap.push({ date: d, active: activeDates.has(d) });
+      heatmap.push({ date: d, active: activeDates.has(d), intensity: activeDates.has(d) ? 2 : 0 });
     }
 
     // Next milestone
     const nextMilestone = MILESTONES.find((m) => m.streak > streak.current_streak) || null;
+
+    // Study days in the last 7 days (today included)
+    const weekStart = new Date(Date.now() + 60 * 60 * 1000 - 6 * 86400000).toISOString().split('T')[0];
+    const thisWeekDays = [...activeDates].filter((d) => d >= weekStart).length;
+
+    // Badges: first study day, then each streak milestone reached by the longest streak
+    const badges = [
+      { id: 'first_step', name: BADGE_NAMES.first_step, icon: BADGE_ICONS.first_step, earned: (streak.total_study_days || 0) >= 1 },
+      ...MILESTONES.map((m) => ({
+        id: m.badge,
+        name: BADGE_NAMES[m.badge],
+        icon: BADGE_ICONS[m.badge],
+        earned: (streak.longest_streak || 0) >= m.streak,
+        streak: m.streak,
+      })),
+    ];
 
     res.json({
       success: true,
@@ -152,7 +211,10 @@ async function getMyStreak(req, res, next) {
         longest_streak:      streak.longest_streak,
         last_study_date:     streak.last_study_date,
         total_study_days:    streak.total_study_days,
+        this_week_days:      thisWeekDays,
         xp_points:           streak.xp_points,
+        ...levelFor(streak.xp_points || 0),
+        badges,
         freeze_count:        streak.freeze_count ?? 0,
         show_on_leaderboard: streak.show_on_leaderboard ?? true,
         heatmap,

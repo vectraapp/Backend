@@ -195,8 +195,8 @@ async function getGroup(req, res, next) {
     let profiles = {};
     if (memberIds.length > 0) {
       const { data: profileData } = await supabaseAdmin
-        .from('profiles')
-        .select('id, display_name, avatar_url')
+        .from('users')
+        .select('id, display_name, profile_picture')
         .in('id', memberIds);
       (profileData || []).forEach((p) => { profiles[p.id] = p; });
     }
@@ -204,7 +204,7 @@ async function getGroup(req, res, next) {
     const membersWithProfiles = (members || []).map((m) => ({
       ...m,
       display_name: profiles[m.user_id]?.display_name || 'Unknown',
-      avatar_url: profiles[m.user_id]?.avatar_url || null,
+      avatar_url: profiles[m.user_id]?.profile_picture || null,
     }));
 
     res.json({
@@ -255,8 +255,8 @@ async function getMessages(req, res, next) {
     let profiles = {};
     if (senderIds.length > 0) {
       const { data: profileData } = await supabaseAdmin
-        .from('profiles')
-        .select('id, display_name, avatar_url')
+        .from('users')
+        .select('id, display_name, profile_picture')
         .in('id', senderIds);
       (profileData || []).forEach((p) => { profiles[p.id] = p; });
     }
@@ -265,7 +265,7 @@ async function getMessages(req, res, next) {
       .map((m) => ({
         ...m,
         display_name: profiles[m.user_id]?.display_name || 'Unknown',
-        avatar_url: profiles[m.user_id]?.avatar_url || null,
+        avatar_url: profiles[m.user_id]?.profile_picture || null,
         is_mine: m.user_id === userId,
       }))
       .reverse(); // Return chronological order
@@ -308,8 +308,8 @@ async function sendMessage(req, res, next) {
 
     // Get sender profile
     const { data: profile } = await supabaseAdmin
-      .from('profiles')
-      .select('display_name, avatar_url')
+      .from('users')
+      .select('display_name, profile_picture')
       .eq('id', userId)
       .maybeSingle();
 
@@ -318,7 +318,7 @@ async function sendMessage(req, res, next) {
       data: {
         ...message,
         display_name: profile?.display_name || 'Unknown',
-        avatar_url: profile?.avatar_url || null,
+        avatar_url: profile?.profile_picture || null,
         is_mine: true,
       },
     });
