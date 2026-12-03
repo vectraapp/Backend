@@ -41,7 +41,7 @@ async function notifyCourseStudents({ courseCode, kind, title, body }) {
     if (ids.length === 0) return;
 
     // A saved notification for each student, so it stays in their list
-    await supabaseAdmin.from('notifications').insert(
+    await supabaseAdmin.from('student_notifications').insert(
       ids.map((userId) => ({ user_id: userId, kind, title, body }))
     );
 

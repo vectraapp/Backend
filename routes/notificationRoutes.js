@@ -34,7 +34,7 @@ router.post('/device', async (req, res, next) => {
 router.get('/', async (req, res, next) => {
   try {
     const { data, error } = await supabaseAdmin
-      .from('notifications')
+      .from('student_notifications')
       .select('id, kind, title, body, read_at, created_at')
       .eq('user_id', req.user.id)
       .order('created_at', { ascending: false })
@@ -50,7 +50,7 @@ router.get('/', async (req, res, next) => {
 router.post('/read-all', async (req, res, next) => {
   try {
     const { error } = await supabaseAdmin
-      .from('notifications')
+      .from('student_notifications')
       .update({ read_at: new Date().toISOString() })
       .eq('user_id', req.user.id)
       .is('read_at', null);
