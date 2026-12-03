@@ -21,6 +21,8 @@ const streakRoutes = require('./streakRoutes');
 const leaderboardRoutes = require('./leaderboardRoutes');
 const examRoutes = require('./examRoutes');
 const recentlyViewedRoutes = require('./recentlyViewedRoutes');
+const gradesRoutes = require('./gradesRoutes');
+const notificationRoutes = require('./notificationRoutes');
 
 function setupRoutes(app) {
   // API versioning
@@ -46,6 +48,8 @@ function setupRoutes(app) {
   app.use(`${apiPrefix}/leaderboard`, leaderboardRoutes);
   app.use(`${apiPrefix}/exams`, examRoutes);
   app.use(`${apiPrefix}/recently-viewed`, recentlyViewedRoutes);
+  app.use(`${apiPrefix}/grades`, gradesRoutes);
+  app.use(`${apiPrefix}/notifications`, notificationRoutes);
 
   // Health check
   app.get('/health', (req, res) => {

@@ -7,6 +7,7 @@ const { supabaseAdmin } = require('../config/supabase');
 const { ApiError } = require('../middleware/errorHandler');
 const cloudinary = require('../config/cloudinary');
 const { scanDocument } = require('../utils/documentScanner');
+const { notifyCourseStudents } = require('../services/notify');
 const fs = require('fs');
 const path = require('path');
 
@@ -126,6 +127,15 @@ async function uploadVectraion(req, res, next) {
       });
     } catch (_) {}
 
+    if (autoApprove) {
+      notifyCourseStudents({
+        courseCode: course_code,
+        kind: 'new_material',
+        title: `New past question for ${course_code}`,
+        body: course_name || 'Open the course to see it.',
+      });
+    }
+
     res.status(201).json({
       success: true,
       message: 'Past question uploaded successfully. It will be reviewed and published by our team.',
@@ -224,6 +234,15 @@ async function uploadTextbook(req, res, next) {
 
     if (error) {
       throw new ApiError(400, error.message);
+    }
+
+    if (tbIsAdmin) {
+      notifyCourseStudents({
+        courseCode: course_code,
+        kind: 'new_material',
+        title: `New material for ${course_code}`,
+        body: title || 'Open the course to see it.',
+      });
     }
 
     res.status(201).json({
@@ -395,6 +414,14 @@ async function approveUpload(req, res, next) {
     if (error) {
       throw new ApiError(400, error.message);
     }
+
+    // Tell the students who take this course
+    notifyCourseStudents({
+      courseCode: data.course_code,
+      kind: 'new_material',
+      title: `New ${data.upload_type === 'textbook' ? 'material' : 'past question'} for ${data.course_code}`,
+      body: data.title || data.exam_type || 'Open the course to see it.',
+    });
 
     // Log admin activity
     try {
